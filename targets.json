@@ -1,0 +1,30 @@
+[
+  {
+    "id": "api-health",
+    "name": "API",
+    "component": "APIs",
+    "url": "https://api.mysmartinn.com/health",
+    "expectJson": { "status": "ok", "checks.database": "ok" }
+  },
+  {
+    "id": "graphql",
+    "name": "GraphQL API",
+    "component": "APIs",
+    "url": "https://graphql.mysmartinn.com/graphql",
+    "method": "POST",
+    "body": { "query": "{ __typename }" },
+    "expectJson": { "data.__typename": "Query" }
+  },
+  {
+    "id": "console",
+    "name": "Console",
+    "component": "Console",
+    "url": "https://console.mysmartinn.com/"
+  },
+  {
+    "id": "accounts",
+    "name": "Sign-in (accounts)",
+    "component": "Console",
+    "url": "https://accounts.mysmartinn.com/"
+  }
+]

@@ -1,0 +1,53 @@
+# Ayri, herkese acik izleme deposunda .github/workflows/monitor.yml olarak durur (kaynak: mysmartinn infra/monitor/).
+# Herkese acik depoda Actions dakikasi ucretsiz. Gizli degerler deponun Secrets'inda (kullanici girer):
+#   INCIDENT_ALERT_URL, INCIDENT_ALERT_TOKEN  (incident.io → Alerts → Sources → HTTP)
+name: monitor
+
+on:
+  schedule:
+    - cron: "*/5 * * * *" # GitHub zamanlamayi birkac dakika geciktirebilir
+  workflow_dispatch: {}
+
+permissions:
+  contents: write # yalniz 60 gunluk hareketsizlik korumasi icin (bos commit)
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Onceki calismanin durumu (hangi hedef kapaliydi): en yeni cache'ten okunur, her calismada yenisi yazilir.
+      - uses: actions/cache/restore@v4
+        with:
+          path: state.json
+          key: monitor-state-${{ github.run_id }}
+          restore-keys: monitor-state-
+      - name: Check
+        env:
+          INCIDENT_ALERT_URL: ${{ secrets.INCIDENT_ALERT_URL }}
+          INCIDENT_ALERT_TOKEN: ${{ secrets.INCIDENT_ALERT_TOKEN }}
+          STATE_FILE: state.json
+        run: node check.mjs
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: state.json
+          key: monitor-state-${{ github.run_id }}
+      # GitHub, herkese acik depoda 60 gun hareket olmazsa zamanlanmis isleri kapatir; 45 gunde bir bos commit atilir.
+      - name: Keep alive
+        run: |
+          last=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt $(( 45 * 86400 )) ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "keepalive"
+            git push
+          fi
