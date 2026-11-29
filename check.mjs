@@ -66,6 +66,19 @@ async function send(event) {
   if (!res.ok) throw new Error(`incident.io ${res.status}: ${await res.text()}`);
 }
 
+// Deneme (MONITOR_TEST=1, Actions'ta elle calistirirken "test" secenegi): olcmez; incident.io'ya bir deneme uyarisi
+// gonderir, 30 sn sonra kapatir. Zincirin (kaynak → kural → olay → durum sayfasi) uctan uca denenmesi icin.
+if (process.env.MONITOR_TEST === "1") {
+  const key = `test-${new Date().toISOString()}`;
+  const base = { title: "Test alert (smartinn monitor)", deduplication_key: key, metadata: { component: "APIs", target: "test" } };
+  await send({ ...base, status: "firing", description: "Test from the status monitor. Resolves in 30 seconds." });
+  console.log("deneme uyarisi gonderildi; 30 sn sonra kapanacak");
+  await sleep(30_000);
+  await send({ ...base, status: "resolved" });
+  console.log("deneme uyarisi kapatildi");
+  process.exit(0);
+}
+
 let failedSends = 0;
 for (const t of targets) {
   let error = await probe(t);

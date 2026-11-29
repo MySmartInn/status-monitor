@@ -6,7 +6,12 @@ name: monitor
 on:
   schedule:
     - cron: "*/5 * * * *" # GitHub zamanlamayi birkac dakika geciktirebilir
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Deneme uyarisi gonder (olcmez; 30 sn sonra kapatir)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write # yalniz 60 gunluk hareketsizlik korumasi icin (bos commit)
@@ -35,6 +40,7 @@ jobs:
           INCIDENT_ALERT_URL: ${{ secrets.INCIDENT_ALERT_URL }}
           INCIDENT_ALERT_TOKEN: ${{ secrets.INCIDENT_ALERT_TOKEN }}
           STATE_FILE: state.json
+          MONITOR_TEST: ${{ inputs.test && '1' || '' }}
         run: node check.mjs
       - uses: actions/cache/save@v4
         if: always()
